@@ -25,6 +25,10 @@ PKG_BUILD_PARALLEL:=1
 
 GO_PKG:=github.com/urlesistiana/v2dat
 
+# Build without cgo: the cgo (dynamically linked) binary segfaults
+# intermittently at startup on photonicat boards (check_golang_segv.sh).
+GO_PKG_CGO_ENABLED:=0
+
 include $(INCLUDE_DIR)/package.mk
 include ../../lang/golang/golang-package.mk
 

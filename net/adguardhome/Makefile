@@ -34,6 +34,10 @@ GO_PKG_LDFLAGS_X:=$(AGH_VERSION_PKG).channel=release \
 	$(AGH_VERSION_PKG).goarm=$(GO_ARM) \
 	$(AGH_VERSION_PKG).gomips=$(GO_MIPS)
 
+# Build without cgo: the cgo (dynamically linked) binary segfaults
+# intermittently at startup on photonicat boards (check_golang_segv.sh).
+GO_PKG_CGO_ENABLED:=0
+
 include $(INCLUDE_DIR)/package.mk
 include ../../lang/golang/golang-package.mk
 

@@ -19,6 +19,10 @@ PKG_BUILD_FLAGS:=no-mips16
 GO_PKG:=github.com/mikefarah/yq/v4
 GO_PKG_LDFLAGS_X:=$(GO_PKG)/cmd.Version=$(PKG_VERSION)
 
+# Build without cgo: the cgo (dynamically linked) binary segfaults
+# intermittently at startup on photonicat boards (check_golang_segv.sh).
+GO_PKG_CGO_ENABLED:=0
+
 include $(INCLUDE_DIR)/package.mk
 include ../../lang/golang/golang-package.mk
 
