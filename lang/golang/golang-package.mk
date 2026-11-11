@@ -111,6 +111,15 @@ include $(GO_INCLUDE_DIR)/golang-values.mk
 #   e.g. GO_PKG_TAGS:=release,noupgrade
 #
 #
+# GO_PKG_CGO_ENABLED - boolean (0 or 1), default 1
+#
+#   If 0, build with CGO_ENABLED=0: binaries are statically linked,
+#   use the pure Go DNS resolver (no NSS) and the pure Go os/user
+#   lookup, and -linkmode external is not passed to the linker. Packages that use `import "C"` must keep the default.
+#
+#   e.g. GO_PKG_CGO_ENABLED:=0
+#
+#
 # GO_PKG_INSTALL_BIN_PATH - target directory path, default /usr/bin
 #
 #   Directory path under "dest_dir" where binaries will be installed by
@@ -124,6 +133,7 @@ include $(GO_INCLUDE_DIR)/golang-values.mk
 
 
 GO_PKG_BUILD_PKG?=$(strip $(GO_PKG))/...
+GO_PKG_CGO_ENABLED?=1
 GO_PKG_INSTALL_BIN_PATH?=/usr/bin
 
 GO_PKG_WORK_DIR_NAME:=.go_work
@@ -208,7 +218,7 @@ GO_PKG_TARGET_VARS= \
 	GOMIPS="$(GO_MIPS)" \
 	GOMIPS64="$(GO_MIPS64)" \
 	GOPPC64="$(GO_PPC64)" \
-	CGO_ENABLED=1 \
+	CGO_ENABLED=$(GO_PKG_CGO_ENABLED) \
 	CC="$(TARGET_CC)" \
 	CXX="$(TARGET_CXX)" \
 	CGO_CFLAGS="$(filter-out $(GO_CFLAGS_TO_REMOVE),$(TARGET_CFLAGS))" \
@@ -235,7 +245,7 @@ GO_PKG_DEFAULT_ASMFLAGS= \
 	$(if $(GO_PKG_ENABLE_SPECTRE),-spectre all)
 
 GO_PKG_DEFAULT_LDFLAGS= \
-	-linkmode external \
+	$(if $(filter 1,$(GO_PKG_CGO_ENABLED)),-linkmode external) \
 	-extldflags '$(patsubst -z%,-Wl$(comma)-z$(comma)%,$(TARGET_LDFLAGS))'
 
 GO_PKG_CUSTOM_LDFLAGS= \
