@@ -32,6 +32,9 @@ endif
 # Build without cgo: the cgo (dynamically linked) binary segfaults
 # intermittently at startup on photonicat boards (check_golang_segv.sh).
 GO_PKG_CGO_ENABLED:=0
+# internal/fuse wraps cgofuse, which needs cgo. Nothing imports it; it
+# only gets built because the default target is $(GO_PKG)/...
+GO_PKG_EXCLUDES+=internal/fuse
 
 include $(INCLUDE_DIR)/package.mk
 include ../../lang/golang/golang-package.mk
