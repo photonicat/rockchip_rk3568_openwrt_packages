@@ -134,11 +134,38 @@ build() {
 		retval=1
 	fi
 
+	if [ "$retval" -eq 0 ]; then
+		check_textrel || retval=1
+	fi
+
 	if [ "$retval" -ne 0 ]; then
 		cache_cleanup
 	fi
 
 	return "$retval"
+}
+
+# Fail if a binary has text relocations (DT_TEXTREL). musl does not support
+# them, so such a binary crashes in the dynamic loader on every start. This
+# happens when non-PIC Go code is linked as a PIE, e.g. when gcc defaults to
+# PIE and -no-pie was not passed.
+check_textrel() {
+	local bin bad=0
+
+	if [ -z "$GO_READELF" ] || ! command -v "$GO_READELF" >/dev/null 2>&1; then
+		log "readelf not available, skipping text relocation check"
+		return 0
+	fi
+
+	for bin in "$GO_BUILD_BIN_DIR"/*; do
+		[ -f "$bin" ] || continue
+		if "$GO_READELF" -d "$bin" 2>/dev/null | grep -q '(TEXTREL)'; then
+			log_error "$bin has text relocations (TEXTREL) and will crash on musl"
+			bad=1
+		fi
+	done
+
+	return "$bad"
 }
 
 install_bin() {

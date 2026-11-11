@@ -205,6 +205,7 @@ GO_PKG_BUILD_CONFIG_VARS= \
 	BUILD_DIR="$(PKG_BUILD_DIR)" \
 	GO_BUILD_DIR="$(GO_PKG_BUILD_DIR)" \
 	GO_BUILD_BIN_DIR="$(GO_PKG_BUILD_BIN_DIR)" \
+	GO_READELF="$(TARGET_CROSS)readelf" \
 	GO_BUILD_DEPENDS_PATH="$(GO_PKG_BUILD_DEPENDS_PATH)" \
 	GO_BUILD_DEPENDS_SRC="$(GO_PKG_BUILD_DEPENDS_SRC)"
 
@@ -244,9 +245,17 @@ GO_PKG_DEFAULT_GCFLAGS= \
 GO_PKG_DEFAULT_ASMFLAGS= \
 	$(if $(GO_PKG_ENABLE_SPECTRE),-spectre all)
 
+# With cgo, the final link is done by gcc, which produces a PIE by default
+# when the toolchain has CONFIG_GCC_DEFAULT_PIE. The Go linker adds -no-pie
+# itself only if a trial link with it succeeds; if that trial fails for any
+# reason, non-PIC Go code is silently linked as a PIE with text relocations,
+# which musl cannot load (SIGSEGV in the dynamic loader on every start). So
+# pass -no-pie explicitly unless a PIE was requested with -buildmode pie.
+GO_PKG_EXTLD_NO_PIE=$(if $(and $(filter 1,$(GO_PKG_CGO_ENABLED)),$(if $(GO_PKG_ENABLE_PIE),,1)),-no-pie )
+
 GO_PKG_DEFAULT_LDFLAGS= \
 	$(if $(filter 1,$(GO_PKG_CGO_ENABLED)),-linkmode external) \
-	-extldflags '$(patsubst -z%,-Wl$(comma)-z$(comma)%,$(TARGET_LDFLAGS))'
+	-extldflags '$(GO_PKG_EXTLD_NO_PIE)$(patsubst -z%,-Wl$(comma)-z$(comma)%,$(TARGET_LDFLAGS))'
 
 GO_PKG_CUSTOM_LDFLAGS= \
 	$(GO_PKG_LDFLAGS) \
